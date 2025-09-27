@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inclusive Connect - Sign Language Recognition</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .panel {
+            background-color: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+        .header-bg {
+            background-color: #3b82f6;
+            background: linear-gradient(to right, #3b82f6, #60a5fa);
+            color: white;
+        }
+        .btn-sign {
+            background-color: #3b82f6;
+        }
+        .btn-lip {
+            background-color: white;
+            color: #3b82f6;
+            border: 1px solid #3b82f6;
+        }
+        .available-signs-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+        .sign-icon {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 2rem;
+            height: 2rem;
+            background-color: #3b82f6;
+            color: white;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        .results-panel-box {
+            min-height: 10rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .video-container {
+            max-width: 480px;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            margin: 0 auto;
+        }
+        /* Style for the Phrase Output box */
+        #phrase-output-panel {
+            min-height: 10rem;
+            background-color: #ecf3fe; /* Light blue background */
+            border: 2px solid #3b82f6;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <header class="header-bg py-4 px-8 md:px-16 flex flex-col sm:flex-row justify-between items-center rounded-b-3xl shadow-lg">
+        <div class="flex items-center space-x-2 mb-4 sm:mb-0">
+            <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM5 9a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1zm0 4a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z" clip-rule="evenodd"></path>
+            </svg>
+            <h1 class="text-xl md:text-2xl font-bold">Inclusive Connect</h1>
+        </div>
+        <div class="text-sm text-center font-light mt-2 sm:mt-0">
+            Real-time sign language recognition and lip reading using AI and Computer Vision
+        </div>
+        <div class="flex space-x-4 mt-4 sm:mt-0">
+            <button class="btn-sign py-2 px-6 rounded-full font-semibold shadow-md focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-opacity-75">Sign Language</button>
+        </div>
+    </header>
+
+    <!-- Main Content Panels -->
+    <main class="flex-1 p-6 md:p-10 flex flex-col lg:flex-row space-y-6 lg:space-y-0 lg:space-x-6">
+
+        <!-- Left Panel: Live Camera Feed -->
+        <div class="panel flex-1 flex flex-col border-2 border-green-500">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-green-700">Live Camera Feed</h2>
+                <span id="recognition-status" class="text-sm font-medium text-red-500">STOPPED</span>
+            </div>
+
+            <div class="video-container">
+                <div class="flex-1 flex justify-center items-center bg-gray-100 border-4 border-dashed border-gray-300 rounded-lg overflow-hidden relative w-full h-full">
+                    <video id="webcam-video" class="w-full h-full object-cover" autoplay></video>
+                    <div id="loading-spinner" class="absolute inset-0 flex items-center justify-center bg-gray-800 bg-opacity-75 hidden">
+                        <svg class="animate-spin -ml-1 mr-3 h-10 w-10 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </div>
+                    <div id="error-message" class="absolute inset-0 flex items-center justify-center bg-gray-100 p-4 hidden">
+                        <div class="text-red-500 text-center font-bold">
+                            <svg class="w-12 h-12 mx-auto mb-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
+                            </svg>
+                            Camera Error
+                            <p class="text-sm font-normal mt-2">Access denied or camera not found.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-center mt-6 space-x-4">
+                <button id="recognize-btn" class="py-3 px-8 rounded-full font-semibold text-white bg-blue-500 hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-opacity-75 shadow-md transition duration-200">Start Recognition</button>
+                <button id="clear-btn" class="py-3 px-8 rounded-full font-semibold text-gray-700 bg-gray-200 hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-opacity-75 shadow-md transition duration-200">Clear Phrase</button>
+            </div>
+        </div>
+
+        <!-- Right Panels -->
+        <div class="w-full lg:w-96 flex flex-col space-y-6">
+            <!-- Phrase Output Panel (NEW) -->
+            <div class="panel border-2 border-blue-500">
+                <h2 class="text-xl font-semibold text-blue-700 mb-4">Phrase Output</h2>
+                <div id="phrase-output-panel" class="p-4 rounded-lg">
+                    <p id="phrase-text" class="text-xl font-medium text-blue-900 leading-relaxed">Start signing by clicking "Start Recognition"!</p>
+                </div>
+            </div>
+
+            <!-- Current Recognition Results Panel -->
+            <div class="panel border-2 border-yellow-500">
+                <h2 class="text-xl font-semibold text-yellow-700 mb-4">Current Sign Detection</h2>
+                <div id="results-panel" class="results-panel-box p-6 bg-gray-100 rounded-lg text-gray-700 text-center font-medium transition-all duration-300">
+                    <p id="current-sign-text">Awaiting sign...</p>
+                </div>
+                <div id="stabilization-bar" class="w-full bg-gray-200 rounded-full h-2.5 mt-2">
+                    <div id="stabilization-progress" class="bg-yellow-500 h-2.5 rounded-full" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Available Signs Panel -->
+
+    </main>
+
+    <script>
+        // NOTE: The backend server (app.py) must be running on http://127.0.0.1:5000
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const video = document.getElementById('webcam-video');
+            const errorMessage = document.getElementById('error-message');
+            const recognizeBtn = document.getElementById('recognize-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            const resultsPanel = document.getElementById('results-panel');
+            const currentSignText = document.getElementById('current-sign-text');
+            const phraseText = document.getElementById('phrase-text');
+            const loadingSpinner = document.getElementById('loading-spinner');
+            const recognitionStatus = document.getElementById('recognition-status');
+            const progress = document.getElementById('stabilization-progress');
+
+            // --- State Variables for Continuous Recognition ---
+            let recognitionLoopId = null; // Holds the setInterval ID
+            let currentSign = null;      // The current predicted sign (e.g., 'A')
+            let frameCount = 0;          // How many consecutive frames the sign has been seen
+            let isWordReady = true;      // True if the system is ready to accept a new word
+            let phrase = [];             // Array of recognized words
+            const STABILITY_THRESHOLD = 15; // Frames needed for stabilization (approx 1 second)
+            const FRAME_RATE = 60; // Milliseconds per frame (approx 16.6ms for 60fps)
+
+            // --- Utility Functions ---
+
+            // Start webcam feed
+            const startWebcam = async () => {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+                    video.srcObject = stream;
+                    video.play();
+                    errorMessage.classList.add('hidden');
+                } catch (err) {
+                    console.error("Camera access denied:", err);
+                    errorMessage.classList.remove('hidden');
+                    recognizeBtn.disabled = true;
+                    clearBtn.disabled = true;
+                }
+            };
+
+            // Sends the current frame to the Python server
+            const sendFrameForRecognition = async () => {
+                if (video.paused || video.ended || !video.srcObject) return;
+
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                const context = canvas.getContext('2d');
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                const imageData = canvas.toDataURL('image/jpeg', 0.8);
+
+                try {
+                    const response = await fetch('http://127.0.0.1:5000/recognize', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ image: imageData }),
+                    });
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        handlePrediction(data.prediction);
+                    } else {
+                        // Handle server-side errors
+                        console.error('Server Error:', data.prediction);
+                        updateLiveSignDisplay('ERROR', 'red');
+                    }
+                } catch (error) {
+                    // Handle network errors (e.g., server not running)
+                    console.error('Fetch error: Server Offline.', error);
+                    stopRecognition();
+                    updateLiveSignDisplay('SERVER OFFLINE', 'red');
+                }
+            };
+
+            // Main logic for continuous phrase accumulation
+            const handlePrediction = (prediction) => {
+                // 1. Update the live sign display immediately
+                updateLiveSignDisplay(prediction, prediction.includes('No Hand') ? 'gray' : 'yellow');
+
+                // 2. State Logic: Detect Word Boundary
+                if (prediction.includes('No Hand Detected')) {
+                    // Reset: Hand is gone, so the system is ready for the next word
+                    isWordReady = true;
+                    currentSign = null;
+                    frameCount = 0;
+                    updateProgress(0);
+                    return;
+                }
+
+                // 3. State Logic: Stabilization and Accumulation
+                if (isWordReady) {
+                    if (prediction === currentSign) {
+                        // Sign is stable, increment count
+                        frameCount++;
+                    } else {
+                        // New sign seen, reset counter
+                        currentSign = prediction;
+                        frameCount = 1;
+                    }
+
+                    updateProgress(frameCount);
+
+                    if (frameCount >= STABILITY_THRESHOLD) {
+                        // Word stabilized! Add it to the phrase.
+                        phrase.push(currentSign);
+                        phraseText.textContent = phrase.join(' ');
+
+                        // Prevent adding the same word again until the hand is removed
+                        isWordReady = false;
+                        frameCount = 0;
+                        currentSign = null; // Clear current sign to reset stabilization
+                        updateProgress(0);
+                    }
+                }
+                // If not isWordReady, we are waiting for the user to remove their hand (No Hand Detected)
+            };
+
+            // --- UI Functions ---
+
+            const updateLiveSignDisplay = (sign, color) => {
+                resultsPanel.classList.remove('bg-gray-100', 'bg-green-100', 'bg-red-100', 'bg-yellow-100');
+                resultsPanel.classList.remove('border-gray-300', 'border-green-300', 'border-red-300', 'border-yellow-300');
+                resultsPanel.classList.remove('text-gray-700', 'text-green-700', 'text-red-700', 'text-yellow-700');
+
+                if (color === 'red') {
+                    resultsPanel.classList.add('bg-red-100', 'border-red-300', 'text-red-700');
+                    currentSignText.innerHTML = `<p class="font-bold text-lg">${sign}</p>`;
+                } else if (color === 'yellow' || color === 'green') {
+                    resultsPanel.classList.add('bg-yellow-100', 'border-yellow-300', 'text-yellow-700');
+                    currentSignText.innerHTML = `<h3 class="text-4xl font-bold">${sign}</h3><p class="text-sm font-normal mt-1">Hold steady...</p>`;
+                } else { // gray (No Hand)
+                    resultsPanel.classList.add('bg-gray-100', 'border-gray-300', 'text-gray-700');
+                    currentSignText.textContent = 'Awaiting sign...';
+                }
+            };
+
+            const updateProgress = (count) => {
+                const percentage = Math.min(100, (count / STABILITY_THRESHOLD) * 100);
+                progress.style.width = `${percentage}%`;
+
+                if (percentage >= 100) {
+                    progress.classList.add('bg-green-500');
+                    progress.classList.remove('bg-yellow-500');
+                } else {
+                    progress.classList.add('bg-yellow-500');
+                    progress.classList.remove('bg-green-500');
+                }
+            };
+
+            // --- Main Control Functions ---
+
+            const startRecognition = () => {
+                if (recognitionLoopId) return; // Already running
+
+                recognitionLoopId = setInterval(sendFrameForRecognition, FRAME_RATE);
+
+                recognizeBtn.textContent = 'Stop Recognition';
+                recognizeBtn.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+                recognizeBtn.classList.add('bg-red-500', 'hover:bg-red-600');
+
+                recognitionStatus.textContent = 'RUNNING';
+                recognitionStatus.classList.remove('text-red-500');
+                recognitionStatus.classList.add('text-green-500');
+
+                loadingSpinner.classList.add('hidden'); // Use spinner only for initial load/stop
+            };
+
+            const stopRecognition = () => {
+                if (!recognitionLoopId) return;
+
+                clearInterval(recognitionLoopId);
+                recognitionLoopId = null;
+
+                recognizeBtn.textContent = 'Start Recognition';
+                recognizeBtn.classList.remove('bg-red-500', 'hover:bg-red-600');
+                recognizeBtn.classList.add('bg-blue-500', 'hover:bg-blue-600');
+
+                recognitionStatus.textContent = 'STOPPED';
+                recognitionStatus.classList.remove('text-green-500');
+                recognitionStatus.classList.add('text-red-500');
+            };
+
+            const toggleRecognition = () => {
+                if (recognitionLoopId) {
+                    stopRecognition();
+                } else {
+                    startRecognition();
+                }
+            };
+
+            const clearPhrase = () => {
+                phrase = [];
+                phraseText.textContent = 'Phrase cleared. Start signing!';
+                updateLiveSignDisplay('Awaiting sign...', 'gray');
+                frameCount = 0;
+                currentSign = null;
+                isWordReady = true;
+                updateProgress(0);
+            };
+
+            // --- Event Listeners ---
+            recognizeBtn.addEventListener('click', toggleRecognition);
+            clearBtn.addEventListener('click', clearPhrase);
+
+            // Initial setup
+            startWebcam();
+        });
+    </script>
+</body>
+</html>
